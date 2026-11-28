@@ -48,6 +48,11 @@ class ListeningPageTests(unittest.TestCase):
             minutes, seconds = divmod(int(round(piece["render"]["duration_seconds"])), 60)
             self.assertIn(f"{minutes}:{seconds:02d} · {piece['render']['channels']} ch", self.page)
 
+    def test_header_links_back_to_both_foyers(self):
+        header = self.page.split("<header>", 1)[1].split("</header>", 1)[0]
+        self.assertIn('href="https://frnkptrln.github.io/#experiments"', header)
+        self.assertIn('href="https://frnkptrln.github.io/de.html#experiments"', header)
+
     def test_the_page_is_self_contained(self):
         self.assertNotIn("<script", self.page)
         self.assertNotIn("<link", self.page)

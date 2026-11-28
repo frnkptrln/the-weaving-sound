@@ -100,6 +100,9 @@ def render_page(manifest: dict, audio_base: str, *, revision: str, now: datetime
         "<title>the-weaving-sound — listening edition</title>",
         '<meta name="description" content="The finite pieces of the anthology, rendered by CI and checked against the manifest.">',
         f"<style>{STYLE}</style>", "</head>", "<body>", "<header>",
+        '<nav class="meta" aria-label="Foyer"><p>'
+        '<a href="https://frnkptrln.github.io/#experiments" hreflang="en">← Back to the foyer</a> · '
+        '<a href="https://frnkptrln.github.io/de.html#experiments" lang="de" hreflang="de">Zum Foyer</a></p></nav>',
         f'<h1>the-weaving-sound <small>listening edition · {len(rendered)} pieces</small></h1>',
         "<p>Finite pieces of the anthology, as audio. Every file was rendered by CI on the "
         "manifest's toolchain and checked against <code>manifest.json</code> — score hash, duration, "
