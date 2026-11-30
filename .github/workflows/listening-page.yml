@@ -5,6 +5,11 @@ name: listening page
 # deployment runs only once Pages is enabled for the repository with
 # "GitHub Actions" as its source (Settings → Pages), so the workflow is inert
 # but green until then.
+#
+# The page carries its own copies of the latest listening edition's MP3s, so
+# that playing a piece does not depend on a release download: those are served
+# as attachments of an unnamed type through redirects to links that expire. The
+# page is therefore rebuilt whenever a new edition has been published.
 
 on:
   push:
@@ -14,6 +19,9 @@ on:
       - "pieces/*/README.md"
       - scripts/build_site.py
       - .github/workflows/listening-page.yml
+  workflow_run:
+    workflows: ["listening edition"]
+    types: [completed]
   workflow_dispatch:
 
 permissions:
@@ -27,6 +35,7 @@ concurrency:
 
 jobs:
   build:
+    if: github.event_name != 'workflow_run' || github.event.workflow_run.conclusion == 'success'
     runs-on: ubuntu-24.04  # the image these checks were verified on; ubuntu-latest becomes 26.04 from 19 Oct 2026
     outputs:
       pages: ${{ steps.pages.outputs.enabled }}
@@ -37,9 +46,18 @@ jobs:
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
         with:
           python-version: "3.12"
-      - name: Build the page from the manifest
+      - name: Build the page from the manifest, with the latest edition's MP3s
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          python scripts/build_site.py --output _site/index.html
+          # without a release yet the players point at the release downloads, as the page did before
+          args=(--output _site/index.html)
+          if gh release download --repo "$GITHUB_REPOSITORY" --pattern '*.mp3' --pattern edition.json --dir _edition; then
+            args+=(--edition-dir _edition)
+          else
+            echo "No listening edition could be downloaded; the players use the release links." >> "$GITHUB_STEP_SUMMARY"
+          fi
+          python scripts/build_site.py "${args[@]}"
           python -m unittest -v tests.test_build_site
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
