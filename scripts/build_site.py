@@ -4,13 +4,16 @@
 The page is generated from manifest.json and the pieces' READMEs, so it says
 exactly what the manifest says — which pieces have a finite render, how long
 they are, whether a render is reproducible — and plays the MP3s of the latest
-listening edition release. A rendered piece named in OFF_THE_PAGE gets no
+listening edition release. With --edition-dir the page carries its own copies
+of those MP3s, checked against the edition's hashes, so that playing a piece
+does not depend on a release download. A rendered piece named in OFF_THE_PAGE gets no
 player and no mention; it stays in the anthology and in the edition. It uses no scripts, no fonts and no tracking; the
 only network requests are the audio files themselves.
 
 Usage:
   python3 scripts/build_site.py                       # site/index.html, audio from the latest release
   python3 scripts/build_site.py --audio-base ../renders/edition/   # a local edition, for listening offline
+  python3 scripts/build_site.py --edition-dir edition/             # players use copies in site/audio/
 """
 from __future__ import annotations
 
@@ -20,6 +23,7 @@ import hashlib
 import html
 import json
 from pathlib import Path
+import shutil
 import subprocess
 import sys
 
@@ -27,6 +31,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MANIFEST = ROOT / "manifest.json"
 REPOSITORY = "https://github.com/frnkptrln/the-weaving-sound"
 RELEASE_AUDIO = f"{REPOSITORY}/releases/latest/download/"
+PAGE_AUDIO = "audio/"  # where the page keeps its own copies of the MP3s, relative to the page
 
 # Rendered pieces that are not offered on the page. Frank decides this by ear;
 # the piece, its render and its place in the edition are unchanged.
@@ -89,9 +94,28 @@ def git_describe() -> str:
         return "working tree"
 
 
-def render_page(manifest: dict, audio_base: str, *, revision: str, now: datetime) -> str:
+def on_the_page(manifest: dict) -> list[dict]:
+    return [p for p in manifest["pieces"] if p.get("render") and p["name"] not in OFF_THE_PAGE]
+
+
+def carry_edition(edition: Path, site: Path, names: list[str]) -> None:
+    """Copy the MP3s of the pieces on the page from a downloaded edition, if they are the files it records."""
+    recorded = {p["name"]: p for p in json.loads((edition / "edition.json").read_text(encoding="utf-8"))["pieces"]}
+    target = site / PAGE_AUDIO
+    target.mkdir(parents=True, exist_ok=True)
+    for name in names:
+        source = edition / f"{name}.mp3"
+        if name not in recorded or not source.is_file():
+            raise SystemExit(f"{name} is on the page, but the edition in {edition} has no MP3 for it")
+        if hashlib.sha256(source.read_bytes()).hexdigest() != recorded[name]["mp3_sha256"]:
+            raise SystemExit(f"{source} is not the file that edition.json records")
+        shutil.copyfile(source, target / f"{name}.mp3")
+
+
+def render_page(manifest: dict, audio_base: str, *, revision: str, now: datetime, player_base: str | None = None) -> str:
     e = html.escape
-    rendered = [p for p in manifest["pieces"] if p.get("render") and p["name"] not in OFF_THE_PAGE]
+    player_base = audio_base if player_base is None else player_base
+    rendered = on_the_page(manifest)
     rendered.sort(key=lambda p: p.get("status") != "piece")  # pieces first, studies after, manifest order within
     sessions = [p for p in manifest["pieces"] if not p.get("render")]
     out = [
@@ -123,7 +147,7 @@ def render_page(manifest: dict, audio_base: str, *, revision: str, now: datetime
             f'{render["channels"]} ch · {render["sample_rate"]} Hz · {repro}</p>',
             f"<p>{e(description)}</p>",
             *( [f"<blockquote>{e(quote)}</blockquote>"] if quote else [] ),
-            f'<audio controls preload="none" src="{e(audio_base)}{e(name)}.mp3">'
+            f'<audio controls preload="none" src="{e(player_base)}{e(name)}.mp3">'
             f'Your browser does not play MP3; <a href="{e(audio_base)}{e(name)}.mp3">download the file</a>.</audio>',
             f'<p class="files"><a href="{e(audio_base)}{e(name)}.mp3">mp3</a>'
             f'<a href="{e(audio_base)}{e(name)}.wav">wav</a>'
@@ -159,13 +183,20 @@ def main() -> int:
     parser.add_argument("--output", type=Path, default=ROOT / "site" / "index.html")
     parser.add_argument("--audio-base", default=RELEASE_AUDIO,
                         help="URL or relative path the MP3 and WAV files are served from (default: the latest release)")
+    parser.add_argument("--edition-dir", type=Path,
+                        help="a downloaded listening edition (its MP3s and edition.json); the page gets copies "
+                             "of the MP3s it plays, and the download links keep pointing to --audio-base")
     args = parser.parse_args()
     manifest = json.loads(MANIFEST.read_text(encoding="utf-8"))
-    page = render_page(manifest, args.audio_base, revision=git_describe(), now=datetime.now(timezone.utc))
+    rendered = [p["name"] for p in on_the_page(manifest)]
     args.output.parent.mkdir(parents=True, exist_ok=True)
+    if args.edition_dir:
+        carry_edition(args.edition_dir, args.output.parent, rendered)
+    page = render_page(manifest, args.audio_base, revision=git_describe(), now=datetime.now(timezone.utc),
+                       player_base=PAGE_AUDIO if args.edition_dir else None)
     args.output.write_text(page, encoding="utf-8")
-    rendered = sum(1 for p in manifest["pieces"] if p.get("render") and p["name"] not in OFF_THE_PAGE)
-    print(f"wrote {args.output} with {rendered} playable pieces")
+    where = f"audio in {args.output.parent / PAGE_AUDIO}" if args.edition_dir else f"audio from {args.audio_base}"
+    print(f"wrote {args.output} with {len(rendered)} playable pieces, {where}")
     return 0
 
 

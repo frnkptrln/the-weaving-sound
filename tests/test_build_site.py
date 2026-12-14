@@ -81,5 +81,56 @@ class ListeningPageTests(unittest.TestCase):
         self.assertIn("1:01 · 2 ch", page)
 
 
+class CarriedEditionTests(unittest.TestCase):
+    """With --edition-dir the page plays its own copies of the edition's MP3s."""
+
+    def setUp(self):
+        self.directory = tempfile.TemporaryDirectory(prefix="listening-page-edition-")
+        self.edition = Path(self.directory.name) / "edition"
+        self.site = Path(self.directory.name) / "site"
+        self.edition.mkdir()
+        manifest = json.loads((ROOT / "manifest.json").read_text(encoding="utf-8"))
+        self.rendered = [p["name"] for p in manifest["pieces"] if p.get("render")]
+        self.on_page = [name for name in self.rendered if name not in build_site.OFF_THE_PAGE]
+        pieces = []
+        for name in self.rendered:
+            audio = f"not really audio: {name}".encode()
+            (self.edition / f"{name}.mp3").write_bytes(audio)
+            pieces.append({"name": name, "mp3_sha256": build_site.hashlib.sha256(audio).hexdigest()})
+        (self.edition / "edition.json").write_text(json.dumps({"pieces": pieces}), encoding="utf-8")
+
+    def tearDown(self):
+        self.directory.cleanup()
+
+    def build(self):
+        return subprocess.run([sys.executable, str(SCRIPT), "--output", str(self.site / "index.html"),
+                               "--edition-dir", str(self.edition)], capture_output=True, text=True, cwd=ROOT)
+
+    def test_players_use_the_copies_and_downloads_stay_with_the_release(self):
+        self.assertEqual(self.build().returncode, 0)
+        page = (self.site / "index.html").read_text(encoding="utf-8")
+        for name in self.on_page:
+            self.assertIn(f'<audio controls preload="none" src="audio/{name}.mp3">', page)
+            self.assertEqual((self.site / "audio" / f"{name}.mp3").read_bytes(),
+                             (self.edition / f"{name}.mp3").read_bytes())
+            self.assertIn(f'href="{build_site.RELEASE_AUDIO}{name}.wav"', page)
+        self.assertEqual(sorted(p.name for p in (self.site / "audio").iterdir()),
+                         sorted(f"{name}.mp3" for name in self.on_page),
+                         "only the pieces on the page are carried")
+
+    def test_a_file_the_edition_does_not_record_stops_the_build(self):
+        (self.edition / f"{self.on_page[0]}.mp3").write_bytes(b"another variant")
+        result = self.build()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("is not the file that edition.json records", result.stderr)
+        self.assertFalse((self.site / "index.html").exists())
+
+    def test_a_missing_file_stops_the_build(self):
+        (self.edition / f"{self.on_page[0]}.mp3").unlink()
+        result = self.build()
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("has no MP3 for it", result.stderr)
+
+
 if __name__ == "__main__":
     unittest.main()
