@@ -32,9 +32,10 @@ The edition also has a page: `scripts/build_site.py` writes `site/index.html`
 from `manifest.json` and the pieces' READMEs — one player per finite piece
 that is offered there (`OFF_THE_PAGE` in the script names the ones that are
 not), the sessions listed below them, no scripts, no fonts, no tracking. The
-`listening page` workflow builds it on every change and deploys it with GitHub
-Pages once Pages is enabled for the repository (source: GitHub Actions). For
-listening offline, point it at a local edition:
+`listening page` workflow builds it when the manifest, a piece's README or the
+script changes and after every new edition, gives it its own copies of the MP3s,
+and deploys it to [GitHub Pages](https://frnkptrln.github.io/the-weaving-sound/).
+For listening offline, point it at a local edition:
 
 ```bash
 python3 scripts/listening_edition.py --output renders/edition   # needs the render toolchain

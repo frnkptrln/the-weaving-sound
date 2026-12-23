@@ -151,7 +151,7 @@ SynthDef(\thread_pluck, {
         0.2,              // maxdelaytime
         freq.reciprocal,  // delay time = period of desired pitch
         decay,
-        coef              // reflection coefficient — higher = brighter
+        coef              // coefficient of the internal low-pass — higher = darker
     );
 
     // Low-pass for warmth: attenuate upper partials
@@ -174,7 +174,7 @@ SynthDef(\thread_pluck, {
 //  LorenzL.ar(freq, s, r, b, h, xi, yi, zi)
 //    freq  — integration rate (Hz); higher = faster chaos evolution
 //    s,r,b — classic Lorenz parameters
-//    h     — Euler step size (smaller = more accurate, slower)
+//    h     — integration time step (smaller = more accurate, slower)
 //    xi,yi,zi — initial conditions (per-instance random via Rand())
 // ─────────────────────────────────────────────────────────────
 SynthDef(\chaos_glitch, {
@@ -187,7 +187,7 @@ SynthDef(\chaos_glitch, {
 
     // Lorenz attractor oscillator
     chaos = LorenzL.ar(
-        SampleRate.ir * 0.5,  // integration rate: half Nyquist
+        SampleRate.ir * 0.5,  // integration rate: Nyquist
         10.0,                 // sigma
         28.0,                 // rho
         2.667,                // beta (≈ 8/3)
@@ -197,7 +197,9 @@ SynthDef(\chaos_glitch, {
         Rand(-0.5, 0.5)       // zi
     );
 
-    // Map attractor output (approx. –30…+30) to frequency range
+    // LorenzL's output is already scaled to roughly –0.8…+0.8, so this mapping
+    // uses only the middle of its input range: the pitch stays near 805 Hz
+    // (about 760–850 Hz). 90–7200 Hz would be reached at –30 and +30.
     freq = chaos.linexp(-30, 30, 90, 7200);
 
     // Sinusoid at chaotic frequency, amplitude-modulated by noise

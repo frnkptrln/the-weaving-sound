@@ -13,8 +13,10 @@ At its core is a **state machine** — *the Conductor* — that breathes through
 | **VOID** | Near-silence. A sub-bass drone breathes. A single plucked string surfaces, then disappears. | 1.5 – 4 min |
 | **EMERGENCE** | A granular mist rises from the bass floor. Sparse melodies gain frequency. Proto-glitches appear. | 1 – 2 min |
 | **WEAVING** | The loom is in full motion. A dub-techno pulse emerges off the grid. All voices speak simultaneously. Chaos glitches spray in clusters. | 2 – 5 min |
-| **CHAOS** | The Lorenz attractor breaks free. Rapid-fire glitch walls. The pulse accelerates. Time distorts. | 30 sec – 1.5 min |
-| **COLLAPSE** | One by one, every thread dissolves. The sound reclaims its silence. | 30 – 60 sec |
+| **CHAOS** | The Lorenz attractor breaks free. Rapid-fire glitch walls. The pulse accelerates. Time distorts. | 25 – 75 sec |
+| **COLLAPSE** | One by one, every thread dissolves. The sound reclaims its silence. | 18 – 42 sec |
+
+After WEAVING, the conductor returns to VOID with a probability of 65 %; otherwise CHAOS and COLLAPSE come first.
 
 ---
 
