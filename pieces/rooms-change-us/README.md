@@ -14,7 +14,7 @@ The sentence is treated as an acoustic memory rather than narration. The piece g
 | 0:24–0:49 | unstable pulse and fragmentary digital traces |
 | ~0:49 | processed spoken sentence |
 | 0:55–1:28 | residual shimmer and harmonic return |
-| 1:28–1:32 | controlled fade into silence |
+| 1:18–1:32 | long fade over the shimmer; digital silence from about 1:31 |
 
 ## Render
 
@@ -38,6 +38,6 @@ Outputs are written to `renders/` and remain untracked.
 
 ## Design notes
 
-The renderer is deterministic (`seed=260803`) so the same composition can be reproduced and revised. With the pinned packages the output is bit-identical on one machine; on a CPU with a different SIMD class (AVX2 versus AVX-512) NumPy's math loops round differently and the last bits change, which the repository's listening test allows for. It deliberately avoids a conventional song form: the pulse never settles into a beat, the voice appears only once, and the ending leaves several seconds of actual silence rather than stopping abruptly.
+The renderer is deterministic (`seed=260803`) so the same composition can be reproduced and revised. With the pinned packages the output is bit-identical on one machine; on a CPU with a different SIMD class (AVX2 versus AVX-512) NumPy's math loops round differently and the last bits change, which the repository's listening test allows for. It deliberately avoids a conventional song form: the pulse never settles into a beat, the voice appears only once, and the ending fades out over about thirteen seconds, with just under one second of actual silence, rather than stopping abruptly.
 
 A browser-native sister version lives in `a-house-in-conversation/rooms/afterimage/`. It preserves the form while allowing the available system voice and audio engine to become part of the room.

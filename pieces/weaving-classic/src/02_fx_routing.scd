@@ -24,7 +24,7 @@ SynthDef(\fx_master, {
     arg in         = 0,
         out        = 0,
         // Tape delay parameters
-        delayTime  = 0.375,  // 1/8 note at ~120 bpm — classic dub off-beat
+        delayTime  = 0.375,  // dotted 1/8 note at 120 bpm — classic dub off-beat
         delayFb    = 0.38,   // feedback coefficient
         delayAmp   = 0.42,   // wet delay level
         // Reverb parameters
@@ -67,7 +67,7 @@ SynthDef(\fx_master, {
     );
 
     // ── Harmonic Warmth ────────────────────────────────────────
-    // tanh soft saturation: even-order harmonics, analogue warmth
+    // tanh soft saturation: symmetric, so it adds odd-order harmonics
     // Drive slightly above unity, then attenuate back
     reverbed = tanh(reverbed * 1.15) * 0.9;
 
@@ -104,7 +104,7 @@ SynthDef(\fx_master, {
     ~masterFxSynth = Synth(\fx_master, [
         \in,        ~sendBus,
         \out,       0,
-        \delayTime, 0.375,   // 1/8 note at 120 bpm
+        \delayTime, 0.375,   // dotted 1/8 note at 120 bpm
         \revRoom,   0.93,
         \revMix,    0.52
     ], ~fxGroup);
