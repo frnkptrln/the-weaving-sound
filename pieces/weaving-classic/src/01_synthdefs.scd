@@ -197,10 +197,9 @@ SynthDef(\chaos_glitch, {
         Rand(-0.5, 0.5)       // zi
     );
 
-    // LorenzL's output is already scaled to roughly –0.8…+0.8, so this mapping
-    // uses only the middle of its input range: the pitch stays near 805 Hz
-    // (about 760–850 Hz). 90–7200 Hz would be reached at –30 and +30.
-    freq = chaos.linexp(-30, 30, 90, 7200);
+    // LorenzL's output is already scaled to roughly –0.8…+0.8;
+    // map all of it to the frequency range
+    freq = chaos.linexp(-0.8, 0.8, 90, 7200);
 
     // Sinusoid at chaotic frequency, amplitude-modulated by noise
     sig  = SinOsc.ar(freq) * LFNoise0.ar(IRand(80, 600));
